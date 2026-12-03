@@ -3,7 +3,13 @@
 # Kept out of the flake file so the NixOS module can `callPackage` it directly:
 # a home server that imports the module should not also have to wire up the
 # flake's `packages` output to get the binary.
-{ lib, rustPlatform, stdenv }:
+{
+  lib,
+  rustPlatform,
+  stdenv,
+  aws-lc,
+  pkg-config,
+}:
 
 rustPlatform.buildRustPackage {
   pname = "smarthome-timeseries";
@@ -40,6 +46,12 @@ rustPlatform.buildRustPackage {
         !(type == "directory" && (rel == "target" || rel == "nix"));
     };
   cargoLock.lockFile = ../Cargo.lock;
+
+  # rustls pulls in aws-lc-sys. Since NixOS 26.11 the cargo setup hook makes it
+  # link the system AWS-LC instead of building its vendored copy, so the
+  # library has to be here, found through pkg-config.
+  nativeBuildInputs = [ pkg-config ];
+  buildInputs = [ aws-lc ];
 
   # `.cargo/config.toml` in this directory hard-codes x86_64, because it has to
   # override the firmware's riscv32 default and cargo has no way to say "just
